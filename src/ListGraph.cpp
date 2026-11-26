@@ -3,8 +3,18 @@
 
 using edgeIterator = std::list<std::pair<int,int>>::iterator;
 
+
+
+int validateVertexCount(int n) {
+    if (n < 0){
+        throw std::invalid_argument("number of vertices cannot be negative");
+    }
+    return n;
+}
+
+
 ListGraph::ListGraph(int n, bool isDirected): 
-    n(n),
+    n(validateVertexCount(n)),
     adj(n),
     isDirected(isDirected),
     negativeCounter(0)
@@ -21,12 +31,8 @@ edgeIterator ListGraph::findEdge(int source , int dest) {
     return adj[source].end();
 }
 
-void ListGraph::updateEdge(int source, int dest , int weight) {
+void ListGraph::updateEdge(int source, int dest , int weight, edgeIterator arc) {
     
-    edgeIterator arc = findEdge(source , dest);
-    if(arc == adj[source].end()) {
-        throw std::invalid_argument("Arc doesn't exist");
-    }
     if(!isDirected) {
         edgeIterator reverseArc = findEdge(dest,source);
         if(reverseArc == adj[dest].end()) {
@@ -52,14 +58,93 @@ void ListGraph::removeEdge(int source,  int target) {
     if (source < 0 || source >= n || target < 0 || target >= n) {
         throw std::out_of_range("Invalid vertex index");
     }
+    auto it = findEdge(source , target);
+    
+    if(it == adj[source].end()) {
+        throw std::invalid_argument("Arc doesn't exist, cannot be deleted");
+    }
+    int weight = it->second;
+    if(!isDirected) {
+        auto it_reverse = findEdge(target , source); 
+        if(it_reverse == adj[target].end()) {
+            throw std::invalid_argument("Reverse arc doesn't exist, cannot be deleted");
+        }
+        adj[target].erase(it_reverse);
+    }
+    adj[source].erase(it);
+    if(weight < 0) {
+        negativeCounter--;
+    }
+}
 
-    for(edgeIterator it = adj[source].begin(); it != adj[source].end(); it++) {
-        if(it->first == target) {
-            if(it->second < 0) {
-                negativeCounter--;
-            }
-            adj[source].erase(it); 
-            return;        }
+//considers that addEdge has already checked if the edge exists, also considers that addEdge has verified validity of the indexes. 
+void ListGraph::insertEdge(int source , int target , int weight) {
+
+    adj[source].push_back({target,weight});
+    if(!isDirected) {
+        
+    
+        try{
+            adj[target].push_back({source,weight});
+        }
+        catch(...) {
+            adj[source].pop_back();
+            throw;
+        }
+    }
+    if(weight < 0) {
+        negativeCounter++;
+    }
+}
+
+//main fucntion thatt calls upon helpers to tackle insertion/updating. 
+//function occupies it self with necessary checks
+void ListGraph::addEdge(int source, int target, int weight) {
+
+    if (source < 0 || source >= n || target < 0 || target >= n) {
+        throw std::out_of_range("Invalid vertex index");
+    }
+    if(source == target) {
+        throw std::invalid_argument("No self loops");
+    }
+    
+    auto it = findEdge(source , target);
+    if(it == adj[source].end()) {
+        insertEdge(source, target, weight);
+    }
+    else {
+        updateEdge(source, target, weight, it);
     }
 
 }
+
+
+bool ListGraph::hasEdge(int source, int target) const {
+    if (source < 0 || source >= n || target < 0 || target >= n) {
+        throw std::out_of_range("Invalid vertex index");
+    }
+    for (const auto& edge :adj[source]) {
+        if (edge.first== target) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int ListGraph::getWeight(int source, int target) const {
+    if (source < 0 || source >= n || target < 0 || target >= n) {
+        throw std::out_of_range("Invalid vertex index");
+    }
+    for (const auto& edge :adj[source]) {
+        if (edge.first == target) {
+            return edge.second;
+        }
+    }
+    throw std::invalid_argument("Arc doesn't exist");
+}
+
+bool ListGraph::hasNegativeEdges() const {
+    return negativeCounter > 0;
+}
+
+

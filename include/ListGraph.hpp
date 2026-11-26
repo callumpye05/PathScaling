@@ -26,7 +26,12 @@ public :
     void init(int source , std::vector<int> &distance);  
     void relax(int source, int dest , std::vector<int>& distance);
     edgeIterator findEdge(int source, int dest);
-    void updateEdge(int source, int dest , int weight);
+    void updateEdge(int source, int dest , int weight , edgeIterator arc);
+    void insertEdge(int source, int target , int weight); 
+
+    bool hasEdge(int source, int target) const;
+    int getWeight(int source, int target) const;
+    bool hasNegativeEdges() const;
     
 
 };
