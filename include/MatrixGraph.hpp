@@ -17,8 +17,6 @@ public:
 
     void removeEdge(int source, int dest); 
 
-    void init(int source , std::vector<int> &distance);  
-
     void relax(int source, int dest , std::vector<int>& distance);
 
     std::vector<int> Dijkstra(int source);

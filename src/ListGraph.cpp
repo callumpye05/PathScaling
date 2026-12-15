@@ -1,5 +1,6 @@
 #include "ListGraph.hpp"
 #include <stdexcept>
+#include <limits>
 
 using edgeIterator = std::list<std::pair<int,int>>::iterator;
 
@@ -21,7 +22,7 @@ ListGraph::ListGraph(int n, bool isDirected):
 {
 }
 
-//O(E) temporal complexity 
+//O(deg+ source) temporal complexity 
 edgeIterator ListGraph::findEdge(int source , int dest) {
     for(edgeIterator it = adj[source].begin(); it != adj[source].end(); it++) {
         if(it->first == dest) {
@@ -30,6 +31,8 @@ edgeIterator ListGraph::findEdge(int source , int dest) {
     }
     return adj[source].end();
 }
+
+
 
 void ListGraph::updateEdge(int source, int dest , int weight, edgeIterator arc) {
     
@@ -146,5 +149,65 @@ int ListGraph::getWeight(int source, int target) const {
 bool ListGraph::hasNegativeEdges() const {
     return negativeCounter > 0;
 }
+
+// things to check later : potential overflow , edges not existing , but could do that in dijkstra to save time 
+void ListGraph::relax(int source, int dest , std::vector<int> &d) {
+    int imax = std::numeric_limits<int>::max(); 
+    int weight_qr = getWeight(source , dest); 
+
+    if(d[source] == imax ||  d[source] > imax - weight_qr) {
+        return; 
+    }
+
+
+
+    if(d[source] + weight_qr < d[dest]) {
+        d[dest] = d[source] + weight_qr;
+    }
+}
+
+
+std::vector<int> ListGraph::dijkstra(int source) {
+    int imax = std::numeric_limits<int>::max();
+    std::vector<int> distance(n,imax); 
+    std::vector<bool> visited(n , false);
+    int availibleVertices = n; 
+
+    if(source >= n || source < 0 ) {
+        throw std::invalid_argument("Cannot have incorrect source");
+    }
+    distance[source] = 0;
+
+    if(negativeCounter > 0) {
+        throw std::invalid_argument("Graph contains negative weights");
+    }
+
+    while(availibleVertices > 0 ) {
+        int minDistance = imax;
+        int minVertex = -1; 
+        for (int i = 0; i < n; i++) {
+            if (!visited[i] && distance[i] < minDistance) {
+                minDistance = distance[i];
+                minVertex = i;
+            }
+        }
+        if(minVertex == -1) {
+            break;
+        }
+        availibleVertices--;
+        visited[minVertex] = true;
+        // here's where you neeed change
+        for (int j = 0 ; j < n ; j++) {
+            if(hasEdge(minVertex , j)) {    
+                relax(minVertex , j , distance);
+            }
+        }
+    }
+    return distance;
+}
+
+
+
+
 
 

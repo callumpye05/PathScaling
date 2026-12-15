@@ -1,4 +1,5 @@
-
+#include <limits>
+#include <vector>
 #include "ListGraph.hpp"
 #include <cassert>
 #include <iostream>
@@ -211,13 +212,151 @@ void testInvalidOperations() {
     std::cout << "[PASS] Invalid operations\n";
 }
 
+
+void testDijkstraDirected() {
+    ListGraph g(6, true);
+
+    g.addEdge(0, 1, 4);
+    g.addEdge(0, 2, 1);
+    g.addEdge(2, 1, 2);
+    g.addEdge(1, 3, 1);
+    g.addEdge(2, 3, 8);
+    g.addEdge(2, 4, 5);
+    g.addEdge(3, 4, 3);
+
+    const int INF = std::numeric_limits<int>::max();
+
+    std::vector<int> expected = {0, 3, 1, 4, 6, INF};
+
+    assert(g.dijkstra(0) == expected);
+
+    std::cout << "[PASS] Dijkstra directed graph\n";
+}
+
+void testDijkstraUndirected() {
+    ListGraph g(4, false);
+
+    g.addEdge(0, 1, 5);
+    g.addEdge(1, 2, 2);
+    g.addEdge(0, 2, 10);
+    g.addEdge(2, 3, 3);
+
+    std::vector<int> expected = {0, 5, 7, 10};
+    std::vector<int> reverseExpected = {10, 5, 3, 0};
+
+    assert(g.dijkstra(0) == expected);
+    assert(g.dijkstra(3) == reverseExpected);
+
+    std::cout << "[PASS] Dijkstra undirected graph\n";
+}
+
+void testDijkstraNegativeWeights() {
+    ListGraph g(3, true);
+
+    g.addEdge(0, 1, -5);
+
+    expectThrow<std::invalid_argument>([&] {
+        g.dijkstra(0);
+    });
+
+    std::cout << "[PASS] Dijkstra negative weights\n";
+}
+
+void testDijkstraInvalidSource() {
+    ListGraph g(4, true);
+
+    expectThrow<std::invalid_argument>([&] {
+        g.dijkstra(-1);
+    });
+
+    expectThrow<std::invalid_argument>([&] {
+        g.dijkstra(4);
+    });
+
+    std::cout << "[PASS] Dijkstra invalid source\n";
+}
+
+void testDijkstraZeroWeights() {
+    ListGraph g(4, true);
+
+    g.addEdge(0, 1, 0);
+    g.addEdge(1, 2, 0);
+    g.addEdge(2, 3, 5);
+    g.addEdge(0, 3, 10);
+
+    std::vector<int> expected = {0, 0, 0, 5};
+
+    assert(g.dijkstra(0) == expected);
+
+    std::cout << "[PASS] Dijkstra zero weights\n";
+}
+
+void testDijkstraOverflow() {
+    ListGraph g(3, true);
+
+    const int INF = std::numeric_limits<int>::max();
+
+    g.addEdge(0, 1, INF - 5);
+    g.addEdge(1, 2, 10);
+
+    std::vector<int> expected = {0, INF - 5, INF};
+
+    assert(g.dijkstra(0) == expected);
+
+    std::cout << "[PASS] Dijkstra overflow protection\n";
+}
+
+void testDijkstraDisconnected() {
+    ListGraph g(4, true);
+
+    const int INF = std::numeric_limits<int>::max();
+
+    std::vector<int> expected = {INF, 0, INF, INF};
+
+    assert(g.dijkstra(1) == expected);
+
+    std::cout << "[PASS] Dijkstra disconnected graph\n";
+}
+
+void testDijkstraSingleVertex() {
+    ListGraph g(1, true);
+
+    std::vector<int> expected = {0};
+
+    assert(g.dijkstra(0) == expected);
+
+    std::cout << "[PASS] Dijkstra single vertex\n";
+}
+
+void testDijkstraEmptyGraph() {
+    ListGraph g(0, true);
+
+    expectThrow<std::invalid_argument>([&] {
+        g.dijkstra(0);
+    });
+
+    std::cout << "[PASS] Dijkstra empty graph\n";
+}
+
 int main() {
     try {
+        // Existing graph tests
         testConstructor();
         testDirectedGraph();
         testUndirectedGraph();
         testNegativeCounter();
         testInvalidOperations();
+
+        // Dijkstra tests
+        testDijkstraDirected();
+        testDijkstraUndirected();
+        testDijkstraNegativeWeights();
+        testDijkstraInvalidSource();
+        testDijkstraZeroWeights();
+        testDijkstraOverflow();
+        testDijkstraDisconnected();
+        testDijkstraSingleVertex();
+        testDijkstraEmptyGraph();
 
         std::cout << "\nAll ListGraph tests passed!\n";
     }
@@ -229,3 +368,4 @@ int main() {
 
     return 0;
 }
+
