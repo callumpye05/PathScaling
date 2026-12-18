@@ -5,7 +5,7 @@
 
 
 
-int validateVertexCount(int n) {
+int validateVertexCountMatrix(int n) {
     if (n < 0){
         throw std::invalid_argument("number of vertices cannot be negative");
     }
@@ -15,7 +15,7 @@ int validateVertexCount(int n) {
 
 // O(V**2) in terms of memory occupied with V being the amount of vertices. 
 MatrixGraph::MatrixGraph(int n, bool directed): 
-    n(validateVertexCount(n)),
+    n(validateVertexCountMatrix(n)),
     adj(n,std::vector<std::optional<int>>(n)),
     isDirected(directed), 
     negativeCounter(0)
@@ -65,22 +65,46 @@ void MatrixGraph::removeEdge(int source , int dest) {
     }
 }
 
-void MatrixGraph::relax(int source ,int dest , std::vector<int>& distance) {
-    int imax = std::numeric_limits<int>::max();
+bool MatrixGraph::canRelax(int source, int dest, const std::vector<int>& distance) {
+    const int imin = std::numeric_limits<int>::min();
+    const int imax = std::numeric_limits<int>::max();
 
     if (!adj[source][dest].has_value()) {
-        return;
+        return false;
+    }
+    int weight = *adj[source][dest];
+
+    //if equal to imax
+    if (distance[source] ==imax) {
+        return false;
     }
 
-    int weight= *adj[source][dest];
-
-    if (distance[source] == imax || distance[source] > imax -weight) {
-        return;
+    //overflow check
+    if (weight > 0) {
+        if (distance[source] > imax - weight) {
+            return false;
+        }
     }
 
-    if(distance[source] + adj[source][dest].value() < distance[dest]) {
-        distance[dest] = distance[source] + adj[source][dest].value();    
+    //underflow check
+    else if (weight < 0) {
+        if (distance[source] < imin -weight) {
+            return false;
+        }
     }
+
+    return distance[source] + weight < distance[dest];
+}
+
+
+
+
+void MatrixGraph::relax(int source, int dest , std::vector<int>& distance) {
+    if(canRelax(source , dest , distance)) {
+        if (distance[source] + *adj[source][dest] < distance[dest]) {
+            distance[dest] = distance[source] + *adj[source][dest];
+        }
+    }  
 }
 
 std::vector<int> MatrixGraph::Dijkstra(int source) {
@@ -122,4 +146,39 @@ std::vector<int> MatrixGraph::Dijkstra(int source) {
     }
 
     return distance;
+}
+
+
+
+
+std::vector<int> MatrixGraph::bellmanFord(int source) {
+    int imax = std::numeric_limits<int>::max();
+    std::vector<int> distance(n,imax); 
+    std::vector<bool> visited(n , false);
+    
+    if (source < 0 || source >= n) {
+        throw std::invalid_argument("Invalid source");
+    }
+
+    distance[source] = 0;
+    for(int i = 1 ; i <= n-1 ; i++) {
+        for(int k = 0 ; k < n ; k++) {
+            for(int j = 0 ; j < n ; j++) {
+                if(adj[k][j].has_value()) {
+                    relax(k,j,distance);
+                }
+            }
+        }
+    }
+    for(int k =0 ; k < n ; k++){
+            for(int j = 0 ; j < n ; j++) {
+                if(adj[k][j].has_value()) {
+                    if(canRelax(k , j , distance)) {
+                        throw std::invalid_argument("graph contains a negative cycle");
+                    }
+                }
+            }
+    }
+    return distance;
+
 }

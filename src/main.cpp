@@ -1,6 +1,7 @@
 #include <limits>
 #include <vector>
 #include "ListGraph.hpp"
+#include "MatrixGraph.hpp"
 #include <cassert>
 #include <iostream>
 #include <stdexcept>
@@ -338,16 +339,218 @@ void testDijkstraEmptyGraph() {
     std::cout << "[PASS] Dijkstra empty graph\n";
 }
 
+void testBellmanFordPositiveWeights() {
+    MatrixGraph g(6, true);
+
+    g.addEdge(0, 1, 4);
+    g.addEdge(0, 2, 1);
+    g.addEdge(2, 1, 2);
+    g.addEdge(1, 3, 1);
+    g.addEdge(2, 3, 8);
+    g.addEdge(2, 4, 5);
+    g.addEdge(3, 4, 3);
+
+    const int INF = std::numeric_limits<int>::max();
+
+    std::vector<int> expected = {0, 3, 1, 4, 6, INF};
+
+    assert(g.bellmanFord(0) == expected);
+
+    std::cout << "[PASS] Bellman-Ford positive weights\n";
+}
+
+void testBellmanFordNegativeWeights() {
+    MatrixGraph g(4, true);
+
+    g.addEdge(0, 1, 4);
+    g.addEdge(0, 2, 5);
+    g.addEdge(1, 2, -2);
+    g.addEdge(1, 3, 6);
+    g.addEdge(2, 3, 3);
+
+    std::vector<int> expected = {0, 4, 2, 5};
+
+    assert(g.bellmanFord(0) == expected);
+
+    std::cout << "[PASS] Bellman-Ford negative weights\n";
+}
+
+
+void testBellmanFordNegativeCycle() {
+    MatrixGraph g(4, true);
+
+    g.addEdge(0, 1, 1);
+    g.addEdge(1, 2, -2);
+    g.addEdge(2, 3, -3);
+    g.addEdge(3, 1, 1);
+
+    expectThrow<std::invalid_argument>([&] {
+        g.bellmanFord(0);
+    });
+
+    std::cout << "[PASS] Bellman-Ford negative cycle\n";
+}
+
+
+void testBellmanFordUnreachableNegativeCycle() {
+    MatrixGraph g(5, true);
+
+    g.addEdge(0, 1, 4);
+
+    // Disconnected negative cycle
+    g.addEdge(2, 3, -5);
+    g.addEdge(3, 4, 1);
+    g.addEdge(4, 2, 1);
+
+    const int INF = std::numeric_limits<int>::max();
+
+    std::vector<int> expected = {0, 4, INF, INF, INF};
+
+    assert(g.bellmanFord(0) == expected);
+
+    std::cout << "[PASS] Bellman-Ford unreachable negative cycle\n";
+}
+
+
+void testBellmanFordMultiplePasses() {
+    MatrixGraph g(5, true);
+
+    g.addEdge(4, 3, 1);
+    g.addEdge(3, 2, 1);
+    g.addEdge(2, 1, 1);
+    g.addEdge(1, 0, 1);
+
+    std::vector<int> expected = {4, 3, 2, 1, 0};
+
+    assert(g.bellmanFord(4) == expected);
+
+    std::cout << "[PASS] Bellman-Ford multiple passes\n";
+}
+
+void testBellmanFordUndirected() {
+    MatrixGraph g(4, false);
+
+    g.addEdge(0, 1, 5);
+    g.addEdge(1, 2, 2);
+    g.addEdge(0, 2, 10);
+    g.addEdge(2, 3, 3);
+
+    std::vector<int> expected = {0, 5, 7, 10};
+    std::vector<int> reverseExpected = {10, 5, 3, 0};
+
+    assert(g.bellmanFord(0) == expected);
+    assert(g.bellmanFord(3) == reverseExpected);
+
+    std::cout << "[PASS] Bellman-Ford undirected graph\n";
+}
+
+void testBellmanFordUndirectedNegativeEdge() {
+    MatrixGraph g(3, false);
+
+    g.addEdge(0, 1, 5);
+    g.addEdge(1, 2, -3);
+
+    expectThrow<std::invalid_argument>([&] {
+        g.bellmanFord(0);
+    });
+
+    std::cout << "[PASS] Bellman-Ford undirected negative edge\n";
+}
+
+void testBellmanFordZeroWeights() {
+    MatrixGraph g(4, true);
+
+    g.addEdge(0, 1, 0);
+    g.addEdge(1, 2, 0);
+    g.addEdge(2, 3, 5);
+    g.addEdge(0, 3, 10);
+
+    std::vector<int> expected = {0, 0, 0, 5};
+
+    assert(g.bellmanFord(0) == expected);
+
+    std::cout << "[PASS] Bellman-Ford zero weights\n";
+}
+
+
+void testBellmanFordDisconnected() {
+    MatrixGraph g(5, true);
+
+    g.addEdge(0, 1, 3);
+    g.addEdge(2, 3, 10);
+
+    const int INF = std::numeric_limits<int>::max();
+
+    std::vector<int> expected = {0, 3, INF, INF, INF};
+
+    assert(g.bellmanFord(0) == expected);
+
+    std::cout << "[PASS] Bellman-Ford disconnected graph\n";
+}
+
+
+void testBellmanFordOverflow() {
+    MatrixGraph g(3, true);
+
+    const int INF = std::numeric_limits<int>::max();
+
+    g.addEdge(0, 1, INF - 5);
+    g.addEdge(1, 2, 10);
+
+    std::vector<int> expected = {0, INF - 5, INF};
+
+    assert(g.bellmanFord(0) == expected);
+
+    std::cout << "[PASS] Bellman-Ford overflow protection\n";
+}
+
+void testBellmanFordInvalidSource() {
+    MatrixGraph g(4, true);
+
+    expectThrow<std::invalid_argument>([&] {
+        g.bellmanFord(-1);
+    });
+
+    expectThrow<std::invalid_argument>([&] {
+        g.bellmanFord(4);
+    });
+
+    std::cout << "[PASS] Bellman-Ford invalid source\n";
+}
+
+
+void testBellmanFordSingleVertex() {
+    MatrixGraph g(1, true);
+
+    std::vector<int> expected = {0};
+
+    assert(g.bellmanFord(0) == expected);
+
+    std::cout << "[PASS] Bellman-Ford single vertex\n";
+}
+
+void testBellmanFordEmptyGraph() {
+    MatrixGraph g(0, true);
+
+    expectThrow<std::invalid_argument>([&] {
+        g.bellmanFord(0);
+    });
+
+    std::cout << "[PASS] Bellman-Ford empty graph\n";
+}
+
 int main() {
     try {
-        // Existing graph tests
+        std::cout << "\n=== ListGraph tests ===\n";
+
         testConstructor();
         testDirectedGraph();
         testUndirectedGraph();
         testNegativeCounter();
         testInvalidOperations();
 
-        // Dijkstra tests
+        std::cout << "\n=== ListGraph Dijkstra tests ===\n";
+
         testDijkstraDirected();
         testDijkstraUndirected();
         testDijkstraNegativeWeights();
@@ -358,14 +561,30 @@ int main() {
         testDijkstraSingleVertex();
         testDijkstraEmptyGraph();
 
-        std::cout << "\nAll ListGraph tests passed!\n";
+        std::cout << "\n=== MatrixGraph Bellman-Ford tests ===\n";
+
+        testBellmanFordPositiveWeights();
+        testBellmanFordNegativeWeights();
+        testBellmanFordNegativeCycle();
+        testBellmanFordUnreachableNegativeCycle();
+        testBellmanFordMultiplePasses();
+        testBellmanFordUndirected();
+        testBellmanFordUndirectedNegativeEdge();
+        testBellmanFordZeroWeights();
+        testBellmanFordDisconnected();
+        testBellmanFordOverflow();
+        testBellmanFordInvalidSource();
+        testBellmanFordSingleVertex();
+        testBellmanFordEmptyGraph();
+
+        std::cout << "\nAll 27 tests passed!\n";
     }
     catch (const std::exception& e) {
         std::cerr << "\n[FAIL] Unexpected exception: "
                   << e.what() << '\n';
+
         return 1;
     }
 
     return 0;
 }
-

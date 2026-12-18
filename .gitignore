@@ -6,3 +6,4 @@ build/
 bench_matrix
 pathscaling 
 perf.data
+graph_test

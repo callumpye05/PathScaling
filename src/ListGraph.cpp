@@ -6,7 +6,7 @@ using edgeIterator = std::list<std::pair<int,int>>::iterator;
 
 
 
-int validateVertexCount(int n) {
+int validateVertexCountList(int n) {
     if (n < 0){
         throw std::invalid_argument("number of vertices cannot be negative");
     }
@@ -15,7 +15,7 @@ int validateVertexCount(int n) {
 
 
 ListGraph::ListGraph(int n, bool isDirected): 
-    n(validateVertexCount(n)),
+    n(validateVertexCountList(n)),
     adj(n),
     isDirected(isDirected),
     negativeCounter(0)

@@ -31,7 +31,7 @@ public :
     bool hasEdge(int source, int target) const;
     int getWeight(int source, int target) const;
     bool hasNegativeEdges() const;
-
+    
     void relax(int source, int dest , std::vector<int>& distance);
     std::vector<int> dijkstra(int source); 
     
